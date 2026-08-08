@@ -1,51 +1,54 @@
 <!DOCTYPE html>
 <html lang="ja">
 
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>サブセット化するときにテキスト抽出したかったから書いてみたやつ。</title>
-</head>
+    <head>
+        <meta charset="UTF-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        <title>サブセット化するときにテキスト抽出したかったから書いてみたやつ。</title>
+    </head>
 
-<body>
-    <h1>サブセット化するときに重複文字を削除したりするよ</h1>
-    <div class="data-input">
-        <div class="data-input__container">
-            <textarea name="textData" id="" cols="30" rows="10"></textarea>
-            <button type="button" id="js-on">実行</button>
+    <body>
+        <h1>サブセット化するときに重複文字を削除したりするよ</h1>
+        <div class="data-input">
+            <div class="data-input__container">
+                <textarea name="textData" id="" cols="30" rows="10"></textarea>
+                <button type="button" id="js-on">実行</button>
+            </div>
         </div>
-    </div>
-    <div class="result"></div>
-    <script src="https://ajax.googleapis.com/ajax/libs/jquery/3.5.1/jquery.min.js"></script>
-    <script>
-        $('#js-on').click(function(){
-        //対象文字列
-        let textData = $('[name="textData"]').val();
-        textData = textData.replaceAll('\n','');
-          // console.log(textData);
-            
-        //1文字ずつに配列化
-        let split = textData.split('');
-        //ざっくり並べ替え
-        split.sort();
+        <div id="result"></div>
+        <script>
+            const submit = document.querySelector('#js-on');
+            submit.addEventListener('click', () => {
+                if (typeof Intl === 'undefined' || typeof Intl.Segmenter !== 'function') {
+                    alert("お使いのブラウザには対応していません。");
+                    return;
+                }
 
-        //console.log(split);
-        //重複文字列の削除
-        let delData = split.filter(function (x, i, self) {
-            return self.indexOf(x) === i;
-        });
-        //console.log(delData);
+                // 対象文字列を抽出する
+                const inputData = document.querySelector('[name="textData"]').value;
+                const segmenter = new Intl.Segmenter('ja-JP', { granularity: "grapheme" });
+                const segments = segmenter.segment(inputData);
+                const arr = [];
 
-        //サブセット化用テキスト
-        let result = '';
-        for (let i = 0; i < delData.length; i++) {
-            result += delData[i];
-        }
-        //console.log(result);
-        let viewText = document.getElementsByClassName('result');
-        viewText[0].innerText = result;
-        });
-    </script>
-</body>
+                for (const value of segments) {
+                    // 改行とタブは除外
+                    if (value.segment === "\n" || value.segment === "\t") continue;
+                    arr.push(value.segment);
+                }
+
+                //重複文字列の削除
+                const delData = arr.filter((x, i, self) => {
+                    return self.indexOf(x) === i;
+                });
+
+                delData.sort();
+
+                //サブセット化用テキストを画面に表示
+                const result = delData.join('');
+                const viewText = document.querySelector('#result');
+                viewText.textContent = result;
+            });
+        </script>
+    </body>
 
 </html>
