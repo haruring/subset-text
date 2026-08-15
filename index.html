@@ -4,28 +4,61 @@
     <head>
         <meta charset="UTF-8">
         <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>サブセット化するときにテキスト抽出したかったから書いてみたやつ。</title>
+        <title>subset-text | Webフォントのサブセット用文字抽出ツール</title>
+        <style>
+            .none {
+                display: none;
+            }
+        </style>
     </head>
 
     <body>
-        <h1>サブセット化するときに重複文字を削除したりするよ</h1>
+        <h1><small>Webフォントのサブセット用文字抽出ツール</small><br>subset-text</h1>
+        <p>Google FontsなどのWebフォントを見出しに使用するとき、サブセット化に必要な文字を抽出し、重複を削除して並べ替えます。</p>
+        <p>見出し、ボタン、キャッチコピーなど、フォントで表示したいテキストをまとめて貼り付けてください。</p>
         <div class="data-input">
             <div class="data-input__container">
-                <textarea name="textData" id="" cols="30" rows="10"></textarea>
-                <button type="button" id="js-on">実行</button>
+                <label for="text-data">使用するテキスト</label>
+                <textarea id="text-data" name="textData" cols="30" rows="10"></textarea>
+                <p>入力したテキストはブラウザ内でのみ処理され、保存・送信されません。</p>
+                <button type="button" id="js-on">使用文字を抽出</button>
+                <p id="alert" class="none">お使いのブラウザには対応していません。</p>
+                <p id="caution" class="none">テキストを入力してください。</p>
             </div>
         </div>
-        <div id="result"></div>
+        <div class="result_container">
+            <label for="result">抽出結果</label>
+            <textarea id="result" cols="30" rows="10" readonly></textarea>
+            <p id="count" class="none">使用文字数：<span></span>文字</p>
+        </div>
         <script>
+            const textData = document.querySelector('[name="textData"]');
+            const viewText = document.querySelector('#result');
+            const alert = document.querySelector("#alert");
+            const count = document.querySelector("#count");
+
+            const caution = document.querySelector("#caution");
+
+            textData.addEventListener("focus", () => {
+                caution.classList.add("none");
+            })
+
             const submit = document.querySelector('#js-on');
             submit.addEventListener('click', () => {
+                // Intl.Segmenterに未対応の場合
                 if (typeof Intl === 'undefined' || typeof Intl.Segmenter !== 'function') {
-                    alert("お使いのブラウザには対応していません。");
+                    alert.classList.remove("none");
+                    return;
+                }
+
+                // 文字が未入力の場合、注意を表示
+                if (!textData.value.length) {
+                    caution.classList.remove("none");
                     return;
                 }
 
                 // 対象文字列を抽出する
-                const inputData = document.querySelector('[name="textData"]').value;
+                const inputData = textData.value;
                 const segmenter = new Intl.Segmenter('ja-JP', { granularity: "grapheme" });
                 const segments = segmenter.segment(inputData);
                 const arr = [];
@@ -45,9 +78,20 @@
 
                 //サブセット化用テキストを画面に表示
                 const result = delData.join('');
-                const viewText = document.querySelector('#result');
-                viewText.textContent = result;
+                viewText.value = result;
+                count.classList.remove("none")
+                count.children[0].textContent = delData.length;
+
             });
+
+            window.addEventListener("load", () => {
+                textData.value = "";
+                viewText.value = "";
+                alert.classList.add("none");
+                count.classList.add("none");
+
+            });
+
         </script>
     </body>
 
